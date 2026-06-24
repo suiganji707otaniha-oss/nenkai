@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>年回忌表 ｜ 翠巖寺</title>
+<style>
+  /* ===== 編集できる設定 ===== */
+  /* 寺名・年回リストはこのファイル上部（HTML下部の <script>）で変更できます */
+
+  :root{
+    --washi:#F5F3EE;     /* 紙 */
+    --sumi:#211E1A;      /* 墨 */
+    --ai:#364852;        /* 藍墨（見出し・罫） */
+    --shu:#B23A2C;       /* 朱（当年・印） */
+    --keisen:#D8D2C4;    /* 罫線 */
+    --cha:#8A7F6B;       /* 茶（補助文字） */
+    --washi-2:#EDEAE1;   /* 薄い紙（縞） */
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--washi);
+    color:var(--sumi);
+    font-family:"Yu Gothic","YuGothic","Hiragino Sans","Noto Sans JP","Meiryo",sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    padding:20px 16px 56px;
+  }
+  .mincho{
+    font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","Yu Mincho Demibold",serif;
+  }
+  .wrap{max-width:720px;margin:0 auto;}
+
+  /* ===== 見出し ===== */
+  header{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:16px;border-bottom:2px solid var(--ai);padding-bottom:14px;margin-bottom:22px;
+  }
+  .title-block .eyebrow{
+    font-size:.72rem;letter-spacing:.4em;color:var(--cha);margin:0 0 4px;
+  }
+  .title-block h1{
+    font-size:2rem;margin:0;letter-spacing:.12em;font-weight:600;color:var(--ai);
+  }
+  /* 朱印 */
+  .seal{
+    flex:0 0 auto;width:58px;height:58px;border:2px solid var(--shu);border-radius:6px;
+    color:var(--shu);display:grid;place-content:center;text-align:center;
+    font-size:1.18rem;line-height:1.08;letter-spacing:.02em;padding:4px;
+    transform:rotate(-3deg);writing-mode:vertical-rl;
+  }
+
+  /* ===== 入力 ===== */
+  .panel{
+    background:#fff;border:1px solid var(--keisen);border-radius:10px;
+    padding:18px 18px 20px;margin-bottom:26px;
+  }
+  .field{margin-bottom:14px;}
+  .field:last-of-type{margin-bottom:18px;}
+  label{display:block;font-size:.82rem;color:var(--ai);font-weight:600;margin-bottom:6px;letter-spacing:.06em;}
+  .req{color:var(--shu);font-size:.72rem;margin-left:.4em;}
+  input[type="date"],input[type="text"]{
+    width:100%;padding:11px 12px;font-size:1.05rem;
+    border:1px solid var(--keisen);border-radius:7px;background:var(--washi);
+    color:var(--sumi);font-family:inherit;
+  }
+  input:focus{outline:2px solid var(--ai);outline-offset:1px;border-color:var(--ai);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:460px){.row2{grid-template-columns:1fr;}}
+
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;}
+  button{
+    font-family:inherit;font-size:.98rem;font-weight:600;letter-spacing:.06em;
+    padding:11px 20px;border-radius:7px;cursor:pointer;border:1px solid transparent;
+  }
+  .btn-main{background:var(--ai);color:#fff;}
+  .btn-main:hover{background:#283740;}
+  .btn-sub{background:transparent;color:var(--ai);border-color:var(--keisen);}
+  .btn-sub:hover{background:var(--washi-2);}
+  button:focus-visible{outline:2px solid var(--shu);outline-offset:2px;}
+
+  .err{color:var(--shu);font-size:.86rem;margin-top:10px;min-height:1.2em;}
+
+  /* ===== 結果 ===== */
+  #result{display:none;}
+  .result-head{margin-bottom:12px;}
+  .result-head .for{font-size:.78rem;color:var(--cha);letter-spacing:.1em;}
+  .result-head .name{font-size:1.35rem;margin:2px 0 2px;letter-spacing:.06em;}
+  .result-head .meibi{font-size:.92rem;color:var(--ai);}
+  .result-head .kaimyo{font-size:.95rem;color:var(--sumi);}
+
+  /* 過去帳ふうの表 */
+  .register{
+    width:100%;border-collapse:collapse;
+    border:1.5px solid var(--ai);background:#fff;
+  }
+  .register th{
+    background:var(--ai);color:var(--washi);font-weight:600;
+    font-size:.8rem;letter-spacing:.14em;padding:9px 8px;
+    border-right:1px solid rgba(255,255,255,.22);
+  }
+  .register th:last-child{border-right:none;}
+  .register td{
+    padding:11px 10px;border-top:1px solid var(--keisen);
+    border-right:1px solid var(--keisen);font-size:1rem;text-align:center;
+  }
+  .register td:last-child{border-right:none;}
+  .register tr:nth-child(even) td{background:var(--washi-2);}
+  .col-nenki{font-weight:600;color:var(--ai);font-size:1.08rem;letter-spacing:.04em;text-align:center;}
+  .col-seireki{font-variant-numeric:tabular-nums;font-weight:600;}
+  .col-wareki{color:var(--cha);font-size:.9rem;}
+  .col-yobi{color:var(--sumi);}
+
+  /* 当年（今年）の年回を朱で */
+  .register tr.thisyear td{background:#FBEEEA !important;}
+  .register tr.thisyear .col-nenki{color:var(--shu);}
+  .register tr.thisyear .col-seireki{color:var(--shu);}
+  .register tr.thisyear td.col-nenki{position:relative;}
+  .register tr.thisyear td.col-nenki::before{
+    content:"朱";position:absolute;left:5px;top:50%;transform:translateY(-50%);
+    color:var(--shu);font-size:.62rem;border:1px solid var(--shu);border-radius:3px;
+    width:1.25em;height:1.25em;display:grid;place-content:center;
+  }
+  /* 過ぎた年回はやや淡く */
+  .register tr.past td{color:var(--cha);}
+  .register tr.past .col-nenki{color:#9aa6ac;}
+
+  .legend{font-size:.76rem;color:var(--cha);margin:12px 2px 0;line-height:1.7;}
+  .legend .mark{color:var(--shu);font-weight:600;}
+
+  footer{margin-top:30px;text-align:center;font-size:.72rem;color:var(--cha);letter-spacing:.08em;}
+
+  /* 行のフェードイン */
+  @media (prefers-reduced-motion:no-preference){
+    .register tbody tr{animation:fade .35s ease both;}
+  }
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  /* ===== 印刷 ===== */
+  @media print{
+    body{background:#fff;padding:0;font-size:12pt;}
+    .panel,.actions,.no-print,footer,.seal{display:none !important;}
+    header{border-color:#000;}
+    #result{display:block !important;}
+    .register th{background:#000 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .register tr.thisyear td{background:#f2f2f2 !important;}
+    .register tr.thisyear .col-nenki,.register tr.thisyear .col-seireki{color:#000;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title-block">
+      <p class="eyebrow">SUIGANJI</p>
+      <h1 class="mincho">年回忌表</h1>
+    </div>
+    <div class="seal mincho" id="seal">翠巖寺</div>
+  </header>
+
+  <!-- 入力 -->
+  <section class="panel no-print">
+    <div class="field">
+      <label for="meibi">命日（亡くなった日）<span class="req">必須</span></label>
+      <input type="date" id="meibi" name="meibi">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="name">故人名（任意）</label>
+        <input type="text" id="name" placeholder="例）山田 太郎">
+      </div>
+      <div class="field">
+        <label for="kaimyo">法名（任意）</label>
+        <input type="text" id="kaimyo" placeholder="例）○○院釋○○（女性は釋尼○○）">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-main" id="make">年回表を作成</button>
+      <button class="btn-sub no-print" id="print">印刷</button>
+      <button class="btn-sub" id="clear">クリア</button>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="result">
+    <div class="result-head">
+      <div class="for" id="r-for">年回忌一覧</div>
+      <div class="name mincho" id="r-name"></div>
+      <div class="meibi" id="r-meibi"></div>
+      <div class="kaimyo mincho" id="r-kaimyo"></div>
+    </div>
+    <table class="register">
+      <thead>
+        <tr><th>年回</th><th>西暦</th><th>和暦</th><th>曜日</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p class="legend">
+      <span class="mark">朱</span>＝本年に当たる年回／淡色＝すでに過ぎた年回。<br>
+      地域によっては23回忌・27回忌に代えて25回忌を勤める場合がありますが、本表は当院（翠巖寺）のこれまでの勤め方によります。<br>
+      和暦は明治以降の元号で表示します（将来の改元は反映されません）。
+    </p>
+  </section>
+
+  <footer>翠巖寺 年回忌表</footer>
+</div>
+
+<script>
+/* ========================================================= */
+/*  設定（ここを編集すれば寺名・年回を変えられます）            */
+/* ========================================================= */
+
+// 寺名（朱印とフッターに表示）
+const TEMPLE = "翠巖寺";
+
+// 年回リスト：label＝表示名／add＝命日から数えて加える年数
+//  ※数え年方式：一周忌のみ＋1年、以降の◯回忌は (回数−1) 年後
+const NENKAI = [
+  { label:"1周忌",  add:1  },
+  { label:"3回忌",  add:2  },
+  { label:"7回忌",  add:6  },
+  { label:"13回忌", add:12 },
+  { label:"17回忌", add:16 },
+  { label:"23回忌", add:22 },
+  { label:"27回忌", add:26 },
+  { label:"33回忌", add:32 },
+  { label:"37回忌", add:36 },
+  { label:"43回忌", add:42 },
+  { label:"47回忌", add:46 },
+  { label:"50回忌", add:49 },
+];
+
+/* ========================================================= */
+/*  以下は計算ロジック（通常は触らなくてOK）                   */
+/* ========================================================= */
+
+// 元号（開始日）
+const ERAS = [
+  { name:"令和", start:new Date(2019,4,1)  },
+  { name:"平成", start:new Date(1989,0,8)  },
+  { name:"昭和", start:new Date(1926,11,25)},
+  { name:"大正", start:new Date(1912,6,30) },
+  { name:"明治", start:new Date(1868,0,25) },
+];
+const YOBI = ["日","月","火","水","木","金","土"];
+
+function wareki(d){
+  for(const e of ERAS){
+    if(d >= e.start){
+      const y = d.getFullYear() - e.start.getFullYear() + 1;
+      return e.name + (y===1 ? "元" : y) + "年";
+    }
+  }
+  return "—";
+}
+
+// 年・月・日から日付を作る（2/29が無い年は2/28に丸める）
+function makeDate(year, month, day){
+  let d = new Date(year, month-1, day);
+  if(d.getMonth() !== month-1){           // 月がずれた＝存在しない日（例 閏日）
+    d = new Date(year, month, 0);          // その月の末日に丸める
+  }
+  return d;
+}
+
+function fmtSeireki(d){
+  return d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日";
+}
+
+// 設定をUIへ反映
+document.getElementById("seal").textContent = TEMPLE;
+document.title = "年回忌表 ｜ " + TEMPLE;
+document.querySelector("footer").textContent = TEMPLE + " 年回忌表";
+
+const $ = id => document.getElementById(id);
+
+function build(){
+  const v = $("meibi").value;
+  const err = $("err");
+  err.textContent = "";
+  if(!v){
+    err.textContent = "命日を入力してください。";
+    $("result").style.display = "none";
+    return;
+  }
+  const [y,m,day] = v.split("-").map(Number);
+  const death = makeDate(y, m, day);
+
+  // 見出し
+  $("r-name").textContent   = $("name").value.trim();
+  $("r-kaimyo").textContent = $("kaimyo").value.trim();
+  $("r-meibi").textContent  = "命日：" + fmtSeireki(death)
+                              + "（" + YOBI[death.getDay()] + "）";
+  $("r-for").textContent    = TEMPLE + "　年回忌一覧";
+
+  // 表
+  const thisYear = new Date().getFullYear();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tb = $("tbody");
+  tb.innerHTML = "";
+
+  NENKAI.forEach((n,i)=>{
+    const target = makeDate(y + n.add, m, day);
+    const tr = document.createElement("tr");
+    if(target.getFullYear() === thisYear) tr.classList.add("thisyear");
+    else if(target < today)               tr.classList.add("past");
+    tr.style.animationDelay = (i*0.03) + "s";
+    tr.innerHTML =
+      '<td class="col-nenki">'   + n.label + '</td>' +
+      '<td class="col-seireki">' + fmtSeireki(target) + '</td>' +
+      '<td class="col-wareki">'  + wareki(target) + '</td>' +
+      '<td class="col-yobi">'    + YOBI[target.getDay()] + '</td>';
+    tb.appendChild(tr);
+  });
+
+  $("result").style.display = "block";
+}
+
+$("make").addEventListener("click", build);
+$("meibi").addEventListener("keydown", e=>{ if(e.key==="Enter") build(); });
+$("print").addEventListener("click", ()=>{
+  if($("result").style.display==="none"){ build(); }
+  if(!$("meibi").value) return;
+  window.print();
+});
+$("clear").addEventListener("click", ()=>{
+  $("meibi").value=""; $("name").value=""; $("kaimyo").value="";
+  $("result").style.display="none"; $("err").textContent="";
+  $("meibi").focus();
+});
+</script>
+</body>
+</html>
